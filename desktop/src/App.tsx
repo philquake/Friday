@@ -241,6 +241,9 @@ const [pendingApproval, setPendingApproval] = useState<ApprovalRequest | null>(n
   // ambientActive: otherwise any exit (✕, push-to-talk, silence) re-enters immediately and flips.
   useEffect(() => {
     if (handsFree && voiceInputSupported && !ambientActiveRef.current) {
+  // StrictMode's remount stops the mic but keeps refs; clear the flag so hands-free starts it again.
+  useEffect(() => () => { ambientActiveRef.current = false }, [])
+
       enterAmbient()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
