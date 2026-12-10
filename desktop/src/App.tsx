@@ -25,6 +25,7 @@ import { moveIntelligencePanel, readIntelligenceLayout, writeIntelligenceLayout 
 import type { IntelligencePanelId } from './core/intelligenceLayout'
 import { getWeatherForCurrentLocation } from './core/currentWeather'
 import { nextMessageId } from './core/messageId'
+import { alertSpeech } from './core/spokenAlerts'
 const IntelligencePanel = lazy(() => import('./components/sidebar/IntelligencePanel').then(m => ({ default: m.IntelligencePanel })))
 const CommandPalette = lazy(() => import('./components/command/CommandPalette').then(m => ({ default: m.CommandPalette })))
 const SettingsPanel = lazy(() => import('./components/settings/SettingsPanel').then(m => ({ default: m.SettingsPanel })))
@@ -39,6 +40,7 @@ import type { AutopilotRun, AutopilotStepStatus } from './types'
 import { setTemperatureUnit } from './core/api'
 
 const LANG_CYCLE = ['en-US', 'hi-IN', 'ur-PK']
+const MAX_ALERT_HOLD_MS = 20_000 // longer than any utterance, so a stuck transcript can't silence alerts
 const PERSONA_TTS: Record<string, { rate: number; pitch: number }> = {
   jarvis: { rate: 0.9, pitch: 1.0 },
   friday: { rate: 1.0, pitch: 1.1 },
@@ -66,6 +68,8 @@ function App() {
   const [dataLoaded, setDataLoaded] = useState(false)
   const [sseConnected, setSseConnected] = useState(false)
   const [alerts, setAlerts] = useState<ProactiveAlert[]>([])
+  const [alertsToSay, setAlertsToSay] = useState<string[]>([])
+  const spokenAlertsRef = useRef(new Map<string, number>())
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [intelligenceLayout, setIntelligenceLayout] = useState(readIntelligenceLayout)
 const [briefing, setBriefing] = useState<{ summary: string; sections: string[]; greeting: string; yesterday?: string } | null>(null)
@@ -237,13 +241,13 @@ const [pendingApproval, setPendingApproval] = useState<ApprovalRequest | null>(n
     startVoiceInput(voiceLanguage, true)
   }, [cancelAutoRestart, resetTranscript, startVoiceInput, voiceLanguage])
 
+  // StrictMode's remount stops the mic but keeps refs; clear the flag so hands-free starts it again.
+  useEffect(() => () => { ambientActiveRef.current = false }, [])
+
   // Auto-enter ambient listening when hands-free mode is enabled. Deliberately not keyed on
   // ambientActive: otherwise any exit (✕, push-to-talk, silence) re-enters immediately and flips.
   useEffect(() => {
     if (handsFree && voiceInputSupported && !ambientActiveRef.current) {
-  // StrictMode's remount stops the mic but keeps refs; clear the flag so hands-free starts it again.
-  useEffect(() => () => { ambientActiveRef.current = false }, [])
-
       enterAmbient()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -349,7 +353,9 @@ const [pendingApproval, setPendingApproval] = useState<ApprovalRequest | null>(n
             state.setMetrics({ memory: ev.data.vector_count })
           }
           break
-        case 'alert':
+        case 'alert': {
+          const speech = alertSpeech(ev.data, spokenAlertsRef.current, Date.now())
+          if (speech) setAlertsToSay(queue => [...queue, speech])
           setAlerts(prev => {
             const exists = prev.some(a => a.timestamp === ev.data.timestamp && a.title === ev.data.title)
             if (exists) return prev
@@ -360,6 +366,7 @@ const [pendingApproval, setPendingApproval] = useState<ApprovalRequest | null>(n
             return next
           })
           break
+        }
         case 'screen':
           setScreenData(ev.data)
           break
@@ -515,6 +522,17 @@ const [pendingApproval, setPendingApproval] = useState<ApprovalRequest | null>(n
       }
     }
   }, [active.messages, voiceOutputEnabled, speakResponse, persona])
+
+  // Say alerts aloud, but never over the user: wait while they are mid-sentence.
+  // With voice output off, speak() ignores them, so muting replies mutes alerts too.
+  useEffect(() => {
+    if (alertsToSay.length === 0) return
+    const timer = setTimeout(() => {
+      alertsToSay.forEach(text => speakResponse(text, { ...PERSONA_TTS[persona], persona }))
+      setAlertsToSay([])
+    }, interimTranscript ? MAX_ALERT_HOLD_MS : 0)
+    return () => clearTimeout(timer)
+  }, [alertsToSay, interimTranscript, speakResponse, persona])
 
   const toggleCamera = useCallback(() => {
     setCamActive(prev => {
