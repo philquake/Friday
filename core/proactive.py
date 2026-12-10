@@ -168,7 +168,6 @@ class CalendarMonitor(BaseMonitor):
                 eid = e.get("id", "")
                 if eid in self._known_events:
                     continue
-                self._known_events.add(eid)
                 start_str = e["start"].get("dateTime", e["start"].get("date", ""))
                 summary = e.get("summary", "Untitled event")
                 if start_str:
@@ -176,6 +175,7 @@ class CalendarMonitor(BaseMonitor):
                         start_dt = datetime.fromisoformat(start_str)
                         mins_until = (start_dt - now).total_seconds() / 60
                         if 0 <= mins_until <= 15:
+                            self._known_events.add(eid)  # only once announced, so earlier sightings still remind
                             desc = f'"{summary}" starts in {int(mins_until)} minutes'
                             if e.get("location"):
                                 desc += f" at {e['location']}"

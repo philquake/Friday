@@ -1,9 +1,11 @@
 import asyncio
 import time
+from datetime import UTC, datetime, timedelta
+from unittest.mock import MagicMock
 
 import pytest
 
-from core.proactive import Alert, BaseMonitor, ProactiveMonitor
+from core.proactive import Alert, BaseMonitor, CalendarMonitor, ProactiveMonitor
 
 
 class TestAlert:
@@ -152,3 +154,21 @@ async def test_system_monitor_no_psutil(monkeypatch):
     m = SystemMonitor(interval=999)
     result = await m.check()
     assert result is None
+
+
+@pytest.mark.asyncio
+async def test_calendar_reminds_for_meeting_first_seen_early(monkeypatch):
+    """A meeting seen an hour ahead must still be announced once it is 15 minutes away."""
+    start = datetime.now(UTC) + timedelta(minutes=60)
+    event = {"id": "e1", "summary": "Review", "start": {"dateTime": start.isoformat()}}
+    service = MagicMock()
+    service.events.return_value.list.return_value.execute.return_value = {"items": [event]}
+    monkeypatch.setattr("core.auth.google.is_authenticated", lambda: True)
+    monkeypatch.setattr("core.auth.google.get_calendar_service", lambda: service)
+    monitor = CalendarMonitor()
+
+    assert await monitor.check() is None
+    event["start"]["dateTime"] = (datetime.now(UTC) + timedelta(minutes=10)).isoformat()
+    alert = await monitor.check()
+    assert alert is not None and alert.type == "meeting_reminder"
+    assert await monitor.check() is None
