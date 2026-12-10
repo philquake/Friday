@@ -82,7 +82,7 @@ Optional query parameters let callers select a location:
 | `lon` | Longitude from -180 to 180; omitted values use the configured default |
 | `location` | Display label for the selected coordinates |
 
-Invalid coordinates return HTTP 422. Without coordinate overrides, the API uses its configured default location (Islamabad); the desktop UI requests browser geolocation and falls back to that default if unavailable or denied.
+Invalid coordinates return HTTP 422. Without coordinate overrides, the API uses its configured default location (Islamabad, unless `FRIDAY_LATITUDE`, `FRIDAY_LONGITUDE` and `FRIDAY_CITY` are set); the desktop UI requests browser geolocation and falls back to that default if unavailable or denied.
 
 ---
 

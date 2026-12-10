@@ -3,6 +3,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from core.location import weather_location
 from core.logger import info
 from core.units import convert_temperature, get_temperature_unit, temperature_symbol
 
@@ -140,9 +141,10 @@ def _handle_weather(query: str) -> str | None:
         import json
         import urllib.request
 
+        lat, lon, _ = weather_location()
         url = (
             "https://api.open-meteo.com/v1/forecast?"
-            "latitude=33.68&longitude=73.05"
+            f"latitude={lat}&longitude={lon}"
             "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m"
         )
         req = urllib.request.Request(url, headers={"User-Agent": "Friday/1.0"})
@@ -390,7 +392,10 @@ def _handle_vision_query(query: str) -> str | None:
 
 
 def build_default_system1() -> System1:
+    from core import protocols
+
     s1 = System1()
+    s1.register("protocol", protocols.TRIGGER, protocols.run, priority=5)
     s1.register("time", r"\b(what|current|tell|show).*time\b", _handle_time, priority=10, cache_ttl=10)
     s1.register("date", r"\b(what|current|today'?s|tell|show).*date\b", _handle_date, priority=10, cache_ttl=30)
     s1.register(

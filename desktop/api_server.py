@@ -23,9 +23,11 @@ from quart import Quart, Response, jsonify, request
 from quart_cors import cors
 
 from agent.core import Agent
+from core import protocols
 from core.automations import get_automation_engine
 from core.briefing import BriefingEngine
 from core.diary import get_diary
+from core.location import weather_location
 from core.logger import get_metrics
 from core.memory import get_memory_manager
 from core.proactive import CalendarMonitor, EmailMonitor, ProactiveMonitor, SystemMonitor
@@ -651,9 +653,7 @@ async def news():
 
 
 # ─── Weather ─────────────────────────────────────────────────────
-_WEATHER_LAT = 33.68
-_WEATHER_LON = 73.05
-_WEATHER_LOCATION = "Islamabad"
+_WEATHER_LAT, _WEATHER_LON, _WEATHER_LOCATION = weather_location()
 
 
 @app.route(f"{API_PREFIX}/weather")
@@ -1669,7 +1669,7 @@ async def _push_alerts():
             alerts = await pm.get_alerts()
             for a in alerts:
                 key = f"{a.timestamp}-{a.title}"
-                if key not in sent:
+                if key not in sent and protocols.alert_allowed(a.type):
                     sent.add(key)
                     if len(sent) > 200:
                         sent.clear()

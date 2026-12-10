@@ -123,7 +123,7 @@ Output lands in `dist/`. Serve with any static file server.
 | `/api/global-time` | 10s | ZoneInfo |
 | `/api/cve` | 10m | NVD |
 
-The desktop UI requests browser location for local weather. If permission is denied or unavailable, the API falls back to Islamabad. API callers can provide `?lat=...&lon=...&location=...`.
+The desktop UI requests browser location for local weather. If permission is denied or unavailable, the API falls back to Islamabad, or to `FRIDAY_LATITUDE`, `FRIDAY_LONGITUDE` and `FRIDAY_CITY` if set. API callers can provide `?lat=...&lon=...&location=...`.
 
 <br>
 

@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 
+from core.location import weather_location
 from core.units import convert_temperature, get_temperature_unit, temperature_symbol
 
 __all__ = ["Briefing", "BriefingEngine"]
@@ -22,9 +23,7 @@ class Briefing:
     timestamp: float = 0.0
 
 
-_WEATHER_LAT = 33.68
-_WEATHER_LON = 73.05
-_WEATHER_LOCATION = "Islamabad"
+_WEATHER_LAT, _WEATHER_LON, _WEATHER_LOCATION = weather_location()
 
 _NEWS_RSS = [
     "https://hnrss.org/frontpage",

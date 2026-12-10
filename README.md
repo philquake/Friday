@@ -474,6 +474,29 @@ python -c "from voice import kokoro_tts; kokoro_tts.ensure_model()"
 
 Without the model files, Friday falls back to the system/browser voice.
 
+With voice output on, Friday also speaks up on its own: meeting reminders, urgent email (sender and subject), and high CPU, memory or disk warnings (each at most once every 30 minutes).
+
+### 📋 Protocols
+
+Say or type one phrase to run a fixed routine:
+
+| Phrase | What it does |
+|---|---|
+| "good morning" | Time, weather, meetings, unread email, headlines |
+| "work mode" | Opens your work apps, tells you the next meeting and the computer load |
+| "focus mode" / "focus off" | Only meeting reminders interrupt you, until you turn it off or restart |
+| "go private" | Turns on blackout mode (turn it off in Settings) |
+| "goodnight" | What you asked about today, and tomorrow's first meeting |
+
+Set these in `.env`:
+
+```bash
+FRIDAY_WORK_APPS=Visual Studio Code;Obsidian   # Start Menu names, separated by ;
+FRIDAY_LATITUDE=0.0                       # weather location (default: Islamabad)
+FRIDAY_LONGITUDE=0.0
+FRIDAY_CITY=Your City
+```
+
 ### ⚙️ Configuration
 
 All configuration lives in a single file: `config/providers.toml` (copy from `config/providers.toml.example`).
