@@ -1,4 +1,28 @@
-from main import _launch_ui
+import pytest
+
+from main import _ensure_voice, _launch_ui
+
+
+@pytest.fixture(autouse=True)
+def no_voice_download(monkeypatch):
+    monkeypatch.setattr("voice.kokoro_tts.ensure_model", lambda: True)
+
+
+def test_ensure_voice_skips_in_blackout_and_survives_failure(monkeypatch):
+    calls: list[int] = []
+
+    def offline():
+        calls.append(1)
+        raise OSError("offline")
+
+    monkeypatch.setattr("voice.kokoro_tts.ensure_model", offline)
+    monkeypatch.setattr("core.blackout.is_blackout", lambda: True)
+    _ensure_voice()
+    assert calls == []
+
+    monkeypatch.setattr("core.blackout.is_blackout", lambda: False)
+    _ensure_voice()
+    assert calls == [1]
 
 
 def test_launch_ui_builds_commands(monkeypatch):

@@ -47,7 +47,7 @@ def _files_present() -> bool:
 
 
 def ensure_model() -> bool:
-    """Download the model files if missing (~90 MB). Returns True when they are present."""
+    """Download the model files if missing (~120 MB). Returns True when they are present."""
     if _files_present():
         return True
     import httpx

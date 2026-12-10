@@ -74,6 +74,21 @@ def main():
             close_browser()
 
 
+def _ensure_voice():
+    """Fetch the Kokoro voice files if missing, so Friday speaks with them by default."""
+    from core.blackout import is_blackout
+    from voice import kokoro_tts
+
+    if is_blackout():
+        return
+    try:
+        if not kokoro_tts.is_available():
+            print_colored("Getting the Kokoro voice (about 120 MB, first launch only)…", "33")
+        kokoro_tts.ensure_model()
+    except Exception as e:
+        print_colored(f"Kokoro voice download failed ({e}); using the system voice.", "33")
+
+
 def _launch_ui():
     """P6 — single-command start: boot API server + frontend dev server together."""
     root = os.path.dirname(os.path.abspath(__file__))
@@ -83,6 +98,8 @@ def _launch_ui():
     print_colored("─" * get_terminal_width(), "90")
     print_colored("Launching Friday desktop UI…  (Ctrl+C to stop everything)", "33")
     print_colored("─" * get_terminal_width(), "90")
+
+    _ensure_voice()
 
     procs: list[subprocess.Popen] = []
 
