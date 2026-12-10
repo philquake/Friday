@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Removed
+
+- **Holodeck** panel, its command palette entry and visibility setting
+
 ## v0.5.0 — Community fork updates (2026-11-04)
 
 The following changes are maintained in the `philquake/Friday` fork and build on the original Friday project by Alimaan Dev.

@@ -18,7 +18,6 @@ export const INTELLIGENCE_PANELS = [
   { id: 'automations', label: 'Automations' },
   { id: 'diary', label: 'Diary' },
   { id: 'vision', label: 'Vision' },
-  { id: 'holodeck', label: 'Holodeck' },
 ] as const
 
 export type IntelligencePanelId = (typeof INTELLIGENCE_PANELS)[number]['id']
@@ -46,7 +45,6 @@ export const DEFAULT_INTELLIGENCE_DETAIL_ORDER: IntelligencePanelId[] = [
   'automations',
   'diary',
   'vision',
-  'holodeck',
 ]
 
 export const DEFAULT_INTELLIGENCE_VISIBILITY: Record<IntelligencePanelId, boolean> = {
@@ -69,7 +67,6 @@ export const DEFAULT_INTELLIGENCE_VISIBILITY: Record<IntelligencePanelId, boolea
   automations: true,
   diary: true,
   vision: true,
-  holodeck: true,
 }
 
 export const DEFAULT_INTELLIGENCE_FULL_WIDTH: Record<IntelligencePanelId, boolean> = {
@@ -92,7 +89,6 @@ export const DEFAULT_INTELLIGENCE_FULL_WIDTH: Record<IntelligencePanelId, boolea
   automations: false,
   diary: false,
   vision: false,
-  holodeck: false,
 }
 
 const INTELLIGENCE_DETAIL_IDS: ReadonlySet<string> = new Set(DEFAULT_INTELLIGENCE_DETAIL_ORDER)

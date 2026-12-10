@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { DEFAULT_INTELLIGENCE_FULL_WIDTH, DEFAULT_INTELLIGENCE_VISIBILITY } from '../core/intelligenceLayout'
 
-vi.mock('../components/holodeck/HolodeckPanel', () => ({ HolodeckPanel: () => <div data-testid="holodeck" /> }))
 
 import { IntelligencePanel } from '../components/sidebar/IntelligencePanel'
 

@@ -83,7 +83,7 @@
 
 **Friday** is an open-source JARVIS-class AI that lives on your desktop. Speak to it, gesture at it, or type — it sees your screen, controls your computer, runs automations, visualizes data in 3D, and talks back with personality. Everything runs locally. Your API key, your LLM, your rules.
 
-> The 3D orb reacts to your voice. The Intelligence panel streams 10 live data sources. The Holodeck renders your metrics as animated 3D bars. Zen mode turns everything into a monochrome orb + chat. And it all starts with one command.
+> The 3D orb reacts to your voice. The Intelligence panel streams 10 live data sources. Zen mode turns everything into a monochrome orb + chat. And it all starts with one command.
 
 > **About this repository:** This is a community-maintained fork of [Alimaan Dev's original Friday](https://github.com/alimaandev/Friday). The original project and upstream v1–v4 work are by [Alimaan Dev](https://github.com/alimaandev); fork maintenance and the updates below are by [Phillip Cole (@philquake)](https://github.com/philquake).
 
@@ -215,7 +215,7 @@ The desktop app and frontend package version are **0.5.0**. For implementation h
 
 <img src="desktop/public/dashboard.png" alt="Friday dashboard — 3D orb, intelligence panel, and chat" width="100%">
 
-> 🎥 *A short GIF/video walkthrough of the orb, voice, and Holodeck is coming soon. In the meantime, the dashboard above shows the full interface — and the best demo is running it yourself (30 seconds, below).*
+> 🎥 *A short GIF/video walkthrough of the orb and voice is coming soon. In the meantime, the dashboard above shows the full interface — and the best demo is running it yourself (30 seconds, below).*
 
 <div align="right">
   <a href="#readme-top">▲ back to top</a>
@@ -289,10 +289,10 @@ cd .. && npm install && npm run dev
         <p align="center">
           <img src="desktop/public/feature-orb.png" alt="3D Reactive Orb" width="400">
           <br>
-          <strong>🎨 3D Reactive Orb + Holodeck</strong>
+          <strong>🎨 3D Reactive Orb</strong>
         </p>
         <p align="center">
-          Procedural Three.js orb with 10 state-driven animation profiles. Plus a full 3D data visualization canvas — animated metric bars, ambient particle fields, orbital rings. Camera follows hand gestures in real time.
+          Procedural Three.js orb with 10 state-driven animation profiles. Reacts to your voice and hand gestures in real time.
         </p>
       </td>
       <td width="50%" valign="top">

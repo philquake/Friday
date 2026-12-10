@@ -11,7 +11,6 @@ import { EmailPanel } from './EmailPanel'
 import { BriefingCard } from './BriefingCard'
 import { AutomationSection } from './AutomationSection'
 import { VisionPanel } from './VisionPanel'
-import { HolodeckPanel } from '../holodeck/HolodeckPanel'
 import {
   DEFAULT_INTELLIGENCE_CARD_ORDER,
   DEFAULT_INTELLIGENCE_DETAIL_ORDER,
@@ -67,11 +66,6 @@ interface IntelligencePanelProps {
   onVisionCaptureCamera?: () => void
   onVisionCaptureScreen?: () => void
   visionAnalyzing?: boolean
-  holodeckMetrics?: { latency: number; memory: number; tokenUsage: number; cpu?: number }
-  holodeckGesturePosition?: { x: number; y: number }
-  holodeckGestureOpenness?: number
-  holodeckExpanded?: boolean
-  onHolodeckToggle?: () => void
   diaryRefreshToken?: number
   panelVisibility?: Record<IntelligencePanelId, boolean>
   cardOrder?: IntelligencePanelId[]
@@ -496,7 +490,6 @@ export const IntelligencePanel = memo(function IntelligencePanel({
   briefing, onPlayBriefing, voiceOutputEnabled,
   automations, onAutomationToggle, onAutomationDelete, onAutomationTrigger,
   visionScreenResult, visionCameraResult, onVisionCaptureCamera, onVisionCaptureScreen, visionAnalyzing,
-  holodeckMetrics, holodeckGesturePosition, holodeckGestureOpenness, holodeckExpanded, onHolodeckToggle,
   diaryRefreshToken,
   panelVisibility = DEFAULT_INTELLIGENCE_VISIBILITY,
   cardOrder = DEFAULT_INTELLIGENCE_CARD_ORDER,
@@ -538,13 +531,6 @@ export const IntelligencePanel = memo(function IntelligencePanel({
       onCaptureCamera={onVisionCaptureCamera || (() => {})}
       onCaptureScreen={onVisionCaptureScreen || (() => {})}
       analyzing={visionAnalyzing || false}
-    />,
-    holodeck: <HolodeckPanel
-      metrics={holodeckMetrics || { latency: 0, memory: 0, tokenUsage: 0, cpu: 0 }}
-      gesturePosition={holodeckGesturePosition}
-      gestureOpenness={holodeckGestureOpenness}
-      expanded={holodeckExpanded !== false}
-      onToggle={onHolodeckToggle}
     />,
   }
   const hasVisibleDataPanels = DATA_PANEL_IDS.some(id => panelVisibility[id])

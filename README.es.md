@@ -80,7 +80,7 @@
 
 **Friday** es una IA de código abierto de nivel JARVIS que vive en tu escritorio. Háblale, hazle gestos o escribe — ve tu pantalla, controla tu computadora, ejecuta automatizaciones, visualiza datos en 3D y responde con personalidad. Todo se ejecuta localmente. Tu clave de API, tu LLM, tus reglas.
 
-> El orbe 3D reacciona a tu voz. El panel de Inteligencia transmite 10 fuentes de datos en vivo. El Holodeck renderiza tus métricas como barras 3D animadas. El modo Zen lo convierte todo en un orbe monocromo + chat. Y todo comienza con un solo comando.
+> El orbe 3D reacciona a tu voz. El panel de Inteligencia transmite 10 fuentes de datos en vivo. El modo Zen lo convierte todo en un orbe monocromo + chat. Y todo comienza con un solo comando.
 
 ```bash
 npm run friday        # → arranca el servidor API + el frontend juntos (Windows)
@@ -192,7 +192,7 @@ docker compose up -d  # → Frontend: http://localhost:5173 · Backend: http://l
 
 <img src="desktop/public/dashboard.png" alt="Panel de Friday — orbe 3D, panel de inteligencia y chat" width="100%">
 
-> 🎥 *Próximamente: un GIF/video corto del orbe, la voz y el Holodeck. Mientras tanto, el panel de arriba muestra la interfaz completa — y la mejor demo es ejecutarlo tú mismo (30 segundos, abajo).*
+> 🎥 *Próximamente: un GIF/video corto del orbe y la voz. Mientras tanto, el panel de arriba muestra la interfaz completa — y la mejor demo es ejecutarlo tú mismo (30 segundos, abajo).*
 
 <div align="right">
   <a href="#readme-top">▲ volver al inicio</a>
@@ -253,10 +253,10 @@ cd .. && npm install && npm run dev
         <p align="center">
           <img src="desktop/public/feature-orb.png" alt="Orbe 3D Reactivo" width="400">
           <br>
-          <strong>🎨 Orbe 3D Reactivo + Holodeck</strong>
+          <strong>🎨 Orbe 3D Reactivo</strong>
         </p>
         <p align="center">
-          Orbe procedural Three.js con 10 perfiles de animación impulsados por estado. Además de un lienzo completo de visualización 3D de datos — barras de métricas animadas, campos de partículas ambientales, anillos orbitales. La cámara sigue los gestos de las manos en tiempo real.
+          Orbe procedural Three.js con 10 perfiles de animación impulsados por estado. Reacciona a tu voz y a los gestos de las manos en tiempo real.
         </p>
       </td>
       <td width="50%" valign="top">

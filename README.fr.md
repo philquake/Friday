@@ -80,7 +80,7 @@
 
 **Friday** est une IA open source de classe JARVIS qui vit sur votre bureau. Parlez-lui, faites-lui des gestes ou tapez — elle voit votre écran, contrôle votre ordinateur, exécute des automatisations, visualise les données en 3D et répond avec de la personnalité. Tout fonctionne en local. Votre clé API, votre LLM, vos règles.
 
-> L'orbe 3D réagit à votre voix. Le panneau d'Intelligence diffuse 10 sources de données en direct. Le Holodeck rend vos métriques sous forme de barres 3D animées. Le mode Zen transforme tout en orbe monochrome + chat. Et tout commence par une seule commande.
+> L'orbe 3D réagit à votre voix. Le panneau d'Intelligence diffuse 10 sources de données en direct. Le mode Zen transforme tout en orbe monochrome + chat. Et tout commence par une seule commande.
 
 ```bash
 npm run friday        # → démarre le serveur API + le frontend ensemble (Windows)
@@ -195,7 +195,7 @@ docker compose up -d  # → Frontend : http://localhost:5173 · Backend : http:/
 
 <img src="desktop/public/dashboard.png" alt="Tableau de bord Friday — orbe 3D, panneau d'intelligence et chat" width="100%">
 
-> 🎥 *Une courte démonstration GIF/vidéo de l'orbe, de la voix et du Holodeck arrive bientôt. En attendant, le tableau de bord ci-dessus montre l'interface complète — et la meilleure démo, c'est de l'exécuter vous-même (30 secondes, plus bas).*
+> 🎥 *Une courte démonstration GIF/vidéo de l'orbe et de la voix arrive bientôt. En attendant, le tableau de bord ci-dessus montre l'interface complète — et la meilleure démo, c'est de l'exécuter vous-même (30 secondes, plus bas).*
 
 <div align="right">
   <a href="#readme-top">▲ retour en haut</a>
@@ -256,10 +256,10 @@ cd .. && npm install && npm run dev
         <p align="center">
           <img src="desktop/public/feature-orb.png" alt="Orbe 3D Réactif" width="400">
           <br>
-          <strong>🎨 Orbe 3D Réactif + Holodeck</strong>
+          <strong>🎨 Orbe 3D Réactif</strong>
         </p>
         <p align="center">
-          Orbe procédural Three.js avec 10 profils d'animation pilotés par l'état. Plus un canevas complet de visualisation de données 3D — barres de métriques animées, champs de particules ambiants, anneaux orbitaux. La caméra suit les gestes de la main en temps réel.
+          Orbe procédural Three.js avec 10 profils d'animation pilotés par l'état. Réagit à votre voix et aux gestes de la main en temps réel.
         </p>
       </td>
       <td width="50%" valign="top">

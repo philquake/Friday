@@ -73,7 +73,6 @@ const [automations, setAutomations] = useState<Automation[]>([])
 const [visionScreenResult, setVisionScreenResult] = useState<{ description: string; text: string | null; timestamp: number } | null>(null)
 const [visionCameraResult, setVisionCameraResult] = useState<{ description: string; text: string | null; timestamp: number } | null>(null)
 const [visionAnalyzing, setVisionAnalyzing] = useState(false)
-const [holodeckExpanded, setHolodeckExpanded] = useState(true)
 const [pendingApproval, setPendingApproval] = useState<ApprovalRequest | null>(null)
   const [autopilotRun, setAutopilotRun] = useState<AutopilotRun | null>(null)
   const [now, setNow] = useState(() => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }))
@@ -1038,7 +1037,6 @@ const [pendingApproval, setPendingApproval] = useState<ApprovalRequest | null>(n
 
     { id: 'vision-screen', label: 'Analyze screen', action: handleVisionCaptureScreen },
     { id: 'vision-camera', label: 'Capture camera', action: handleVisionCaptureCamera },
-    { id: 'toggle-holodeck', label: holodeckExpanded ? 'Hide Holodeck' : 'Show Holodeck', action: () => setHolodeckExpanded(e => !e) },
   ]
 
   if (ambientActive) {
@@ -1338,15 +1336,6 @@ const [pendingApproval, setPendingApproval] = useState<ApprovalRequest | null>(n
               onVisionCaptureCamera={handleVisionCaptureCamera}
               onVisionCaptureScreen={handleVisionCaptureScreen}
               visionAnalyzing={visionAnalyzing}
-              holodeckMetrics={{
-                latency: metricsState.latency,
-                memory: metricsState.memory,
-                tokenUsage: metricsState.tokenUsage,
-              }}
-              holodeckGesturePosition={handPosition ?? undefined}
-              holodeckGestureOpenness={openness ?? undefined}
-              holodeckExpanded={holodeckExpanded}
-              onHolodeckToggle={() => setHolodeckExpanded(e => !e)}
               diaryRefreshToken={diaryRefreshToken}
               panelVisibility={intelligenceLayout.visibility}
               cardOrder={intelligenceLayout.cardOrder}

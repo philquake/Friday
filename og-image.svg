@@ -81,7 +81,7 @@
   <!-- Feature list -->
   <g>
     <circle cx="82" cy="342" r="4" fill="#00a8ff"/>
-    <text x="96" y="347" fill="#f0f0f0" font-family="system-ui,sans-serif" font-size="14.5">3D reactive orb · Zen Mode · Holodeck v2 floating cards</text>
+    <text x="96" y="347" fill="#f0f0f0" font-family="system-ui,sans-serif" font-size="14.5">3D reactive orb · Zen Mode</text>
 
     <circle cx="82" cy="370" r="4" fill="#00a8ff"/>
     <text x="96" y="375" fill="#f0f0f0" font-family="system-ui,sans-serif" font-size="14.5">Computer control — open apps, type, click, windows</text>
