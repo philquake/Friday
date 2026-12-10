@@ -397,7 +397,10 @@ class TestPrivacy:
         assert "enabled" in data
         assert "local_provider" in data
 
-    async def test_privacy_toggle(self, app, headers):
+    async def test_privacy_toggle(self, app, headers, monkeypatch, tmp_path):
+        # Keep the toggle out of the real memory_store, or running tests switches blackout on.
+        monkeypatch.setattr("core.blackout._STORE_PATH", str(tmp_path / "blackout.json"))
+        monkeypatch.setattr("core.blackout._enabled", None)
         async with app.test_client() as client:
             resp = await client.post("/api/v1/privacy", headers=headers, json={"enabled": True})
             data = await resp.get_json()
