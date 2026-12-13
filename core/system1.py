@@ -3,8 +3,10 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from core.blackout import is_blackout
 from core.logger import info
 from core.units import convert_temperature, get_temperature_unit, temperature_symbol
+from core.vault import vault_dir
 
 
 @dataclass
@@ -136,6 +138,8 @@ def _handle_date(query: str) -> str | None:
 
 
 def _handle_weather(query: str) -> str | None:
+    if is_blackout():
+        return None
     try:
         import json
         import urllib.request
@@ -196,6 +200,8 @@ def _handle_system_info(query: str) -> str | None:
 
 
 def _handle_memory_recall(query: str) -> str | None:
+    if vault_dir():
+        return None  # let the model search the vault, or save to it
     try:
         from core.memory import get_memory_manager
 
@@ -218,6 +224,8 @@ def _handle_memory_recall(query: str) -> str | None:
 
 
 def _handle_news(query: str) -> str | None:
+    if is_blackout():
+        return None
     try:
         import urllib.request
         import xml.etree.ElementTree as ET

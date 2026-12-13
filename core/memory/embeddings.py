@@ -84,6 +84,7 @@ class TfidfEngine:
         self._entries = [e for e in self._entries if e.id != entry_id]
         if len(self._entries) < before:
             self._dirty = True
+            self._needs_rebuild = True
             return True
         return False
 
@@ -141,6 +142,7 @@ class TfidfEngine:
                 entry.id = eid
                 self._entries.append(entry)
             self._dirty = True
+            self._needs_rebuild = True
             info(f"Restored {len(self._entries)} embedddings")
         except Exception as e:
             info(f"Failed to restore embeddings: {e}")

@@ -10,6 +10,7 @@ import json
 import os
 import re
 
+from core.fileio import write_json
 from core.logger import info
 from core.security import _CONTROL_TOOLS
 
@@ -46,8 +47,7 @@ def _load() -> list[dict]:
 
 def _save(tools: list[dict]):
     os.makedirs(os.path.dirname(_STORE_PATH), exist_ok=True)
-    with open(_STORE_PATH, "w", encoding="utf-8") as f:
-        json.dump(tools, f, indent=2, ensure_ascii=False)
+    write_json(_STORE_PATH, tools, indent=2, ensure_ascii=False)
 
 
 def list_custom_tools() -> list[dict]:

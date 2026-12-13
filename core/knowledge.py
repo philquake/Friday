@@ -18,6 +18,8 @@ import os
 import re
 import time
 
+from core.fileio import write_json
+
 KNOWLEDGE_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "memory_store")
 KNOWLEDGE_PATH = os.getenv("FRIDAY_KNOWLEDGE_PATH") or os.path.join(KNOWLEDGE_DIR, "knowledge.json")
 
@@ -62,8 +64,7 @@ class KnowledgeGraph:
             self.relations = []
 
     def persist(self):
-        with open(self.path, "w", encoding="utf-8") as f:
-            json.dump({"entities": self.entities, "relations": self.relations}, f, indent=2, ensure_ascii=False)
+        write_json(self.path, {"entities": self.entities, "relations": self.relations}, indent=2, ensure_ascii=False)
 
     # ─── Extraction ────────────────────────────────────────────────
 

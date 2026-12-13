@@ -734,3 +734,57 @@ class TestStt:
             data = await resp.get_json()
         assert resp.status_code == 200
         assert data == {"text": "open the pod bay doors"}
+
+
+class TestRequestGuard:
+    async def test_other_site_cannot_change_settings(self, app):
+        from core import blackout
+
+        blackout.set_blackout(True)
+        headers = {"Origin": "https://evil.example", "Content-Type": "text/plain"}
+        async with app.test_client() as client:
+            resp = await client.post("/api/v1/privacy", headers=headers, data="x")
+        assert resp.status_code == 403
+        assert blackout.is_blackout()
+
+    async def test_foreign_host_rejected_without_secret(self, app, monkeypatch):
+        monkeypatch.setattr("desktop.api_server._API_SECRET", "")
+        async with app.test_client() as client:
+            resp = await client.get("/api/v1/health", headers={"Host": "evil.example:8080"})
+        assert resp.status_code == 403
+
+    async def test_app_origin_allowed(self, app):
+        async with app.test_client() as client:
+            resp = await client.get("/api/v1/health", headers={"Origin": "http://localhost:5173"})
+        assert resp.status_code == 200
+
+    async def test_own_origin_is_only_trusted_on_a_local_host(self, app, headers):
+        rebound = {**headers, "Host": "evil.example:8080", "Origin": "http://evil.example:8080"}
+        async with app.test_client() as client:
+            resp = await client.get("/api/v1/health", headers=rebound)
+        assert resp.status_code == 403
+
+    async def test_built_ui_is_served_and_may_call_the_api(self, app, tmp_path, monkeypatch):
+        (tmp_path / "index.html").write_text("<title>Friday</title>", encoding="utf-8")
+        monkeypatch.setattr("desktop.api_server._DIST", str(tmp_path))
+        async with app.test_client() as client:
+            page = await client.get("/")
+            health = await client.get(
+                "/api/v1/health", headers={"Host": "localhost:8080", "Origin": "http://localhost:8080"}
+            )
+            missing = await client.get("/api/v1/nope")
+            escape = await client.get("/..%2f..%2fREADME.md")
+        assert b"Friday" in await page.get_data()
+        assert health.status_code == 200 and missing.status_code == 404
+        assert b"# " not in await escape.get_data()
+
+    async def test_blackout_drops_cached_provider_and_blocks_feeds(self, app, headers, monkeypatch):
+        from agent import llm
+
+        monkeypatch.setattr(llm, "_provider", object())
+        async with app.test_client() as client:
+            resp = await client.post("/api/v1/privacy", headers=headers, json={"enabled": True})
+            news = await client.get("/api/v1/news", headers=headers)
+        assert resp.status_code == 200
+        assert llm._provider is None
+        assert news.status_code == 503

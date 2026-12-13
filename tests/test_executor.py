@@ -208,6 +208,7 @@ def test_output_dir_rewrites_path():
         ],
         [{"type": "done", "content": "Done", "tool_calls": None}],
     )
+    get_permission_manager().set_interactive(False)  # this test is about paths, not approval
     ex = Executor(llm, tool_map)
     ex.output_dir = "/custom/output"
     results = list(ex.execute_task(task, [], [], max_iterations=5))

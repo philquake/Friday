@@ -112,6 +112,9 @@ class VectorMemory:
         self._entries.clear()
         self._dirty = True
 
+    def get_entries(self) -> list[VectorEntry]:
+        return list(self._entries)
+
     def count(self) -> int:
         return len(self._entries)
 

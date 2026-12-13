@@ -4,6 +4,7 @@ import os
 import time
 from typing import Any
 
+from core.fileio import write_json
 from core.logger import info
 
 
@@ -161,8 +162,7 @@ class LongTermMemory:
         """Write memory entries to the JSON file synchronously."""
         try:
             data = [entry.to_dict() for entry in self._entries.values()]
-            with open(self._file_path, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2, ensure_ascii=False)
+            write_json(self._file_path, data, indent=2, ensure_ascii=False)
         except Exception as e:
             info(f"Failed to save long-term memory: {e}")
 
@@ -185,5 +185,4 @@ class LongTermMemory:
         This is a plain synchronous helper intended to be called from
         a background thread via asyncio.to_thread.
         """
-        with open(self._file_path, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+        write_json(self._file_path, data, indent=2, ensure_ascii=False)

@@ -35,6 +35,8 @@ class OllamaProvider(BaseProvider):
             options={
                 "temperature": temperature,
                 "num_predict": max_tokens,
+                # Ollama's default window cuts the start of a prompt this size (system prompt, profile).
+                "num_ctx": self.config.get("num_ctx", 8192),
             },
         )
 
