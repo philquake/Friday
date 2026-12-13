@@ -5,7 +5,6 @@ import { toggleFloatingOrb } from '../../core/orbChannel'
 import { orbColor } from '../../core/orbColors'
 
 /* ─── Zen monochrome palette ─── */
-const C_TEXT = '#e5e5e5'
 const C_SECONDARY = '#a0a0a8'
 const C_TERTIARY = '#606068'
 

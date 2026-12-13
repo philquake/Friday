@@ -1,9 +1,11 @@
 import argparse
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
+import urllib.request
 import webbrowser
 
 from agent.core import Agent
@@ -74,8 +76,34 @@ def main():
             close_browser()
 
 
+def _already_running() -> bool:
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:8080/api/v1/health", timeout=1) as r:
+            return b'"ok"' in r.read(200)
+    except Exception:
+        return False
+
+
+def _stop(proc: subprocess.Popen):
+    """Stop a child and everything it started (npm leaves Vite running if only cmd.exe is killed)."""
+    if proc.poll() is not None:
+        return
+    if sys.platform == "win32":
+        subprocess.run(
+            ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    else:
+        os.killpg(proc.pid, signal.SIGTERM)  # children were started in their own group
+
+
 def _launch_ui():
     """P6 — single-command start: boot API server + frontend dev server together."""
+    if _already_running():
+        print_colored("Friday is already running.", "33")
+        return
     root = os.path.dirname(os.path.abspath(__file__))
     desktop = os.path.join(root, "desktop")
 
@@ -95,7 +123,23 @@ def _launch_ui():
 
     electron_name = "electron.cmd" if sys.platform == "win32" else "electron"
     electron_bin = os.path.join(desktop, "node_modules", ".bin", electron_name)
-    use_electron = os.path.exists(electron_bin)
+    # path.txt is written when Electron's binary is downloaded; without it the app cannot start.
+    use_electron = os.path.exists(electron_bin) and os.path.exists(
+        os.path.join(desktop, "node_modules", "electron", "path.txt")
+    )
+
+    built = os.path.isfile(os.path.join(desktop, "dist", "index.html"))
+    if use_electron and built:
+        # The app starts the API server (which also serves the UI) and stops it when it quits.
+        env = {k: v for k, v in os.environ.items() if k != "ELECTRON_RUN_AS_NODE"}
+        app = subprocess.Popen([electron_bin, "."], cwd=desktop, env=env)
+        try:
+            app.wait()
+        except KeyboardInterrupt:
+            print_colored("\nShutting down Friday UI…", "33")
+        finally:
+            _stop(app)
+        return
 
     # With Electron, server output goes to logs/*.log and is shown in the app's hidden console drawer.
     api_out = front_out = None
@@ -108,39 +152,48 @@ def _launch_ui():
         front_flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
 
     try:
-        api = subprocess.Popen(api_cmd, cwd=desktop, stdout=api_out, stderr=subprocess.STDOUT if api_out else None)
+        group = sys.platform != "win32"
+        env = dict(os.environ, FRIDAY_PARENT_PID=str(os.getpid()))  # the server quits when this process does
+        api = subprocess.Popen(
+            api_cmd,
+            env=env,
+            cwd=desktop,
+            stdout=api_out,
+            stderr=subprocess.STDOUT if api_out else None,
+            start_new_session=group,
+        )
         procs.append(api)
         time.sleep(2.0)
 
-        front = subprocess.Popen(
-            front_cmd,
-            cwd=desktop,
-            creationflags=front_flags,
-            stdout=front_out,
-            stderr=subprocess.STDOUT if front_out else None,
-        )
-        procs.append(front)
-
-        time.sleep(5.0)
+        if not built:  # without a UI build, fall back to the Vite dev server
+            front = subprocess.Popen(
+                front_cmd,
+                cwd=desktop,
+                creationflags=front_flags,
+                stdout=front_out,
+                stderr=subprocess.STDOUT if front_out else None,
+                start_new_session=group,
+            )
+            procs.append(front)
+            time.sleep(5.0)
         if use_electron:
             env = {k: v for k, v in os.environ.items() if k != "ELECTRON_RUN_AS_NODE"}
-            procs.append(subprocess.Popen([electron_bin, "."], cwd=desktop, env=env))
+            app = subprocess.Popen([electron_bin, "."], cwd=desktop, env=env)
+            procs.append(app)
         else:
-            webbrowser.open("http://localhost:5173")
+            app = None
+            webbrowser.open("http://localhost:8080" if built else "http://localhost:5173")
 
         while True:
             time.sleep(1.0)
-            if all(p.poll() is not None for p in procs):
+            # Quitting the app (for example from the tray) must stop the servers too.
+            if (app or api).poll() is not None or all(p.poll() is not None for p in procs):
                 break
     except KeyboardInterrupt:
         print_colored("\nShutting down Friday UI…", "33")
     finally:
         for p in procs:
-            if p.poll() is None:
-                try:
-                    p.terminate()
-                except Exception:
-                    pass
+            _stop(p)
 
 
 def _repl_loop(agent: Agent):
