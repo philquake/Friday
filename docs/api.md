@@ -459,6 +459,5 @@ Event types:
 | `clocks` | `{ clocks: [...] }` | 60s |
 | `briefing` | `{ summary, sections, greeting }` | daily on first load |
 | `automation_run` | `{ id, name, status, result }` | on trigger |
-| `vision` | `{ description, text, timestamp }` | on screen change (every 15s) |
 
 Auth via query param: `GET /events?key=YOUR_API_SECRET`

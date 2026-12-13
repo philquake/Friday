@@ -23,10 +23,6 @@ except ImportError:
 class VisionEngine:
     """Analyze screenshots and camera frames using LLM vision + optional OCR."""
 
-    def __init__(self):
-        self._last_screen_hash: str | None = None
-        self._screen_interval = 10  # min seconds between auto-analyses
-
     # ─── Screen capture ───────────────────────────────────────────
 
     def capture_screen(self) -> dict | None:
@@ -46,22 +42,6 @@ class VisionEngine:
             }
         except Exception:
             return None
-
-    def screen_changed_since_last_check(self) -> bool:
-        """Quick MD5 comparison to detect screen changes."""
-        if not HAS_PIL:
-            return False
-        try:
-            import hashlib
-
-            img = ImageGrab.grab()
-            h = hashlib.md5(img.tobytes()).hexdigest()
-            if h != self._last_screen_hash:
-                self._last_screen_hash = h
-                return True
-            return False
-        except Exception:
-            return False
 
     # ─── Image analysis via LLM ───────────────────────────────────
 

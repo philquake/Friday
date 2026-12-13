@@ -44,6 +44,13 @@ class MemoryManager:
 
     def forget(self, key: str) -> dict:
         self.working.delete(key)
+        # store() also copies the memory into both search engines; forgetting must remove those.
+        for engine in (self.embeddings, self.vector):
+            copies = [e.id for e in engine.get_entries() if e.metadata.get("key") == key]
+            for entry_id in copies:
+                engine.delete(entry_id)
+            if copies:
+                engine.persist()
         return self.long_term.forget(key)
 
     def delete_entry(self, entry_id: str) -> dict:

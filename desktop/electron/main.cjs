@@ -1,15 +1,63 @@
 const { app, BrowserWindow, Menu, Tray, nativeImage, ipcMain, screen } = require('electron')
 const fs = require('fs')
+const http = require('http')
 const path = require('path')
+const { spawn, spawnSync } = require('child_process')
 
-const DEV_URL = process.env.FRIDAY_URL || 'http://localhost:5173'
+// With a built UI (desktop/dist) the API server hosts it, so no separate web server is needed.
+const BUILT = fs.existsSync(path.join(__dirname, '..', 'dist', 'index.html'))
+const DEV_URL = process.env.FRIDAY_URL || (BUILT ? 'http://localhost:8080' : 'http://localhost:5173')
 const ORB_SIZE = 260
 const prefsPath = () => path.join(app.getPath('userData'), 'orb.json')
 
 let mainWin = null
 let orbWin = null
 let tray = null
-let quitting = false
+let server = null
+
+/* ─── Server: the app starts the Python API server itself and stops it on quit ─── */
+const healthy = () =>
+  new Promise((resolve) => {
+    const req = http.get('http://127.0.0.1:8080/api/v1/health', { timeout: 1000 }, (res) => {
+      res.resume()
+      resolve(res.statusCode === 200)
+    })
+    req.on('error', () => resolve(false))
+    req.on('timeout', () => {
+      req.destroy()
+      resolve(false)
+    })
+  })
+
+async function startServer() {
+  if (await healthy()) return // already running (for example from `main.py --ui`): leave it alone
+  const root = path.join(__dirname, '..', '..')
+  const venv = path.join(root, '.venv', 'Scripts', 'python.exe')
+  const python = fs.existsSync(venv) ? venv : process.platform === 'win32' ? 'python' : 'python3'
+  fs.mkdirSync(path.join(root, 'logs'), { recursive: true })
+  const out = fs.openSync(path.join(root, 'logs', 'api.log'), 'w')
+  server = spawn(python, [path.join(root, 'desktop', 'api_server.py')], {
+    cwd: path.join(root, 'desktop'),
+    // The server also watches this PID and exits if the app is killed without a clean quit.
+    env: { ...process.env, FRIDAY_PARENT_PID: String(process.pid) },
+    stdio: ['ignore', out, out],
+    windowsHide: true,
+  })
+  // Without this listener a missing Python crashes the app with a dialog.
+  server.on('error', (e) => pushLine('api', `Could not start the server: ${e.message}`, 'error'))
+  server.on('exit', () => {
+    server = null
+  })
+  for (let i = 0; i < 60 && !(await healthy()); i++) await new Promise((r) => setTimeout(r, 500))
+}
+
+function stopServer() {
+  if (!server) return
+  // /T also ends anything the server started.
+  if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(server.pid), '/T', '/F'], { stdio: 'ignore' })
+  else server.kill()
+  server = null
+}
 
 /* ─── Console: tails logs/*.log written by `main.py --ui` and captures page console output ─── */
 const LOG_DIR = path.join(__dirname, '..', '..', 'logs')
@@ -266,13 +314,7 @@ function createMainWindow() {
     e.preventDefault()
     minimizeToTray()
   })
-  mainWin.on('close', (e) => {
-    // The X button sends Friday to the tray; only Quit (tray menu / app quit) really exits.
-    if (!quitting) {
-      e.preventDefault()
-      minimizeToTray()
-    }
-  })
+  // The X button quits Friday and its server; minimise still sends it to the tray.
   mainWin.on('closed', () => {
     mainWin = null
     app.quit()
@@ -315,7 +357,8 @@ ipcMain.handle('console:clear', () => {
   consoleLines.length = 0
 })
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  await startServer()
   loadPrefs()
   createMainWindow()
   createOrbWindow()
@@ -324,7 +367,8 @@ app.whenReady().then(() => {
 })
 
 app.on('before-quit', () => {
-  quitting = true
+  stopServer()
 })
+process.on('exit', stopServer)
 
 app.on('window-all-closed', () => app.quit())

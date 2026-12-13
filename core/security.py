@@ -1,26 +1,8 @@
 import os
-import re
 import threading
 import time
 import uuid
 from dataclasses import dataclass
-
-DESTRUCTIVE_PATTERNS: list[str] = [
-    "rm ",
-    "rm -",
-    "mv ",
-    "del ",
-    "shutdown",
-    "format ",
-    "rd ",
-    "rmdir ",
-    "del /",
-    "rm /",
-    "> /dev/",
-]
-
-# Destructive verb anywhere in a shell line (after &&, ;, |), so chained commands still need approval.
-_DESTRUCTIVE_WORD = re.compile(r"\b(rm|mv|del|rd|rmdir|shutdown|format|remove-item)\b")
 
 _CONTROL_TOOLS: set[str] = {
     "open_app",
@@ -29,6 +11,12 @@ _CONTROL_TOOLS: set[str] = {
     "press_key",
     "click_mouse",
     "close_app",
+    "run_python",
+    "run_tests",
+    "send_email",
+    "create_event",
+    "write_file",
+    "vault_note",
 }
 
 
@@ -130,8 +118,15 @@ class RateLimiter:
             return {"allowed": True, "calls_in_window": len(self._calls), "limit": self.max_calls}
 
 
+# Tools that return the user's private text, and tools that can send text out. A page the model
+# reads could tell it to read a note and then fetch a URL carrying it, so that pair needs a yes.
+_PRIVATE_READS = {"read_file", "vault_read", "vault_search"}
+_OUTBOUND = {"web_fetch", "browse_navigate", "browse_search", "browse_type", "browse_type_by_label"}
+
+
 class PermissionManager:
     def __init__(self):
+        self._read_private = False
         self._rules: list[PermissionRule] = []
         self._denied_tools: set[str] = set()
         self._allowed_tools: set[str] = set()
@@ -160,6 +155,9 @@ class PermissionManager:
         self._denied_tools.add(name)
         self._allowed_tools.discard(name)
 
+    def new_turn(self):
+        self._read_private = False
+
     def check_tool(self, name: str, args: dict | None = None) -> dict:
         if name in self._denied_tools:
             return {"allowed": False, "reason": f"Tool '{name}' is denied"}
@@ -168,6 +166,15 @@ class PermissionManager:
 
         if name == "run_command" and args and "command" in args:
             return self._check_command(args["command"])
+
+        if name in _PRIVATE_READS:
+            self._read_private = True
+        if self._interactive_mode and self._read_private and name in _OUTBOUND:
+            return {
+                "allowed": True,
+                "requires_confirmation": True,
+                "reason": f"'{name}' sends data out after private notes or files were read this turn",
+            }
 
         if self._interactive_mode and self._looks_destructive(name, args):
             return {
@@ -180,6 +187,10 @@ class PermissionManager:
 
     def _looks_destructive(self, name: str, args: dict | None) -> bool:
         if name in _CONTROL_TOOLS:
+            return True
+        if name == "rename_symbol" and args and not args.get("dry_run", True):
+            return True
+        if name == "run_format" and args and args.get("apply"):
             return True
         for key in ("path", "file", "src", "destination", "command", "cmd"):
             if not args or key not in args:
@@ -198,7 +209,8 @@ class PermissionManager:
         for blacklisted in self._command_blacklist:
             if blacklisted in cmd_lower:
                 return {"allowed": False, "reason": f"Command contains blacklisted pattern: '{blacklisted}'"}
-        if self._interactive_mode and _DESTRUCTIVE_WORD.search(cmd_lower):
+        # A shell line can do anything (upload, delete, install), so every one is shown to the user.
+        if self._interactive_mode:
             return {"allowed": True, "requires_confirmation": True}
         return {"allowed": True}
 

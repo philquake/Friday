@@ -28,10 +28,13 @@ def test_launch_ui_builds_commands(monkeypatch):
     def fake_open(url):
         opened.append(url)
 
+    monkeypatch.setattr("main._already_running", lambda: False)
+    monkeypatch.setattr("main._stop", lambda p: p.terminate())
     monkeypatch.setattr("main.subprocess.Popen", fake_popen)
     monkeypatch.setattr("main.time.sleep", fake_sleep)
     monkeypatch.setattr("main.webbrowser.open", fake_open)
     monkeypatch.setattr("main.os.path.exists", lambda _p: False)  # no Electron installed -> browser fallback
+    monkeypatch.setattr("main.os.path.isfile", lambda _p: False)  # no UI build -> Vite
 
     _launch_ui()
 
@@ -41,8 +44,7 @@ def test_launch_ui_builds_commands(monkeypatch):
     assert opened == ["http://localhost:5173"]
 
 
-def test_launch_ui_uses_electron_and_logs_when_installed(monkeypatch):
-    """With Electron installed, --ui starts it (without ELECTRON_RUN_AS_NODE), logs server output to files, no browser."""
+def _electron_run(monkeypatch, built):
     spawned: list[tuple[list[str], dict]] = []
     opened: list[str] = []
 
@@ -53,6 +55,9 @@ def test_launch_ui_uses_electron_and_logs_when_installed(monkeypatch):
         def poll(self):
             self._polls += 1
             return None if self._polls < 3 else 0
+
+        def wait(self):
+            return 0
 
         def terminate(self):
             pass
@@ -65,21 +70,32 @@ def test_launch_ui_uses_electron_and_logs_when_installed(monkeypatch):
         spawned.append((cmd, kwargs))
         return FakeProc()
 
+    monkeypatch.setattr("main._already_running", lambda: False)
+    monkeypatch.setattr("main._stop", lambda p: p.terminate())
     monkeypatch.setattr("main.subprocess.Popen", fake_popen)
     monkeypatch.setattr("main.time.sleep", lambda _s: None)
     monkeypatch.setattr("main.webbrowser.open", opened.append)
     monkeypatch.setattr("main.os.path.exists", lambda _p: True)
+    monkeypatch.setattr("main.os.path.isfile", lambda _p: built)
     monkeypatch.setattr("main.os.makedirs", lambda *a, **k: None)
     monkeypatch.setattr("main.open", lambda *a, **k: FakeFile(), raising=False)
     monkeypatch.setenv("ELECTRON_RUN_AS_NODE", "1")
 
     _launch_ui()
+    return spawned, opened
 
+
+def test_built_app_leaves_the_server_to_electron(monkeypatch):
+    spawned, opened = _electron_run(monkeypatch, built=True)
+    assert len(spawned) == 1 and "electron" in spawned[0][0][0].lower()
+    assert "ELECTRON_RUN_AS_NODE" not in spawned[0][1]["env"]
+    assert opened == []
+
+
+def test_unbuilt_electron_run_uses_vite_and_logs(monkeypatch):
+    spawned, opened = _electron_run(monkeypatch, built=False)
     assert len(spawned) == 3
-    api_kwargs, front_kwargs, (electron_cmd, electron_kwargs) = spawned[0][1], spawned[1][1], spawned[2]
-    assert (
-        api_kwargs["stdout"] is not None and front_kwargs["stdout"] is not None
-    )  # output captured for the console drawer
-    assert "electron" in electron_cmd[0].lower()
-    assert "ELECTRON_RUN_AS_NODE" not in electron_kwargs["env"]
+    api_kwargs, front_kwargs = spawned[0][1], spawned[1][1]
+    assert api_kwargs["stdout"] is not None and front_kwargs["stdout"] is not None  # for the console drawer
+    assert "FRIDAY_PARENT_PID" in api_kwargs["env"]
     assert opened == []

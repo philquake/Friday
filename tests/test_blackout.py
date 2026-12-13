@@ -1,6 +1,7 @@
 import pytest
 
 from core import blackout
+from core.registry import discover_plugins
 
 
 @pytest.fixture(autouse=True)
@@ -38,6 +39,10 @@ def test_blocks_network_tools():
     assert blackout.is_tool_blocked("browse_search") is True
     assert blackout.is_tool_blocked("read_file") is False
     assert blackout.is_tool_blocked("write_file") is False
+    assert blackout.is_tool_blocked("vault_search") is False
+    assert blackout.is_tool_blocked("vault_read") is False
+    for tool in ("run_command", "run_python", "send_email", "browse_type", "a_custom_tool"):
+        assert blackout.is_tool_blocked(tool) is True, tool
 
 
 def test_resolve_provider_forces_local():
@@ -48,6 +53,7 @@ def test_resolve_provider_forces_local():
 
 
 def test_status_shape():
+    discover_plugins()
     blackout.set_blackout(True)
     status = blackout.get_blackout_status()
     assert status["enabled"] is True

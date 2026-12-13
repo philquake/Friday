@@ -5,6 +5,8 @@ import time
 from dataclasses import dataclass, field
 from datetime import UTC
 
+from core.blackout import is_blackout
+
 try:
     from PIL import ImageGrab
 except ImportError:
@@ -144,7 +146,7 @@ class CalendarMonitor(BaseMonitor):
         try:
             from core.auth.google import get_calendar_service, is_authenticated
 
-            if not is_authenticated():
+            if is_blackout() or not is_authenticated():
                 return None
             from datetime import datetime, timedelta
 
@@ -205,7 +207,7 @@ class EmailMonitor(BaseMonitor):
         try:
             from core.auth.google import get_gmail_service, is_authenticated
 
-            if not is_authenticated():
+            if is_blackout() or not is_authenticated():
                 return None
             service = get_gmail_service()
             results = service.users().messages().list(userId="me", maxResults=5, q="is:unread").execute()

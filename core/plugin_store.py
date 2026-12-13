@@ -11,6 +11,7 @@ This mirrors the v4-plan's "manifest registry, install/remove UI in settings".
 import json
 import os
 
+from core.fileio import write_json
 from core.logger import info
 
 _APP_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,8 +39,7 @@ def _load_manifest() -> list[dict]:
 
 def _save_manifest(entries: list[dict]):
     _ensure_dirs()
-    with open(_MANIFEST_PATH, "w", encoding="utf-8") as f:
-        json.dump(entries, f, indent=2, ensure_ascii=False)
+    write_json(_MANIFEST_PATH, entries, indent=2, ensure_ascii=False)
 
 
 def _entry_candidates() -> list[dict]:

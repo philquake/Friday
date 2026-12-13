@@ -32,6 +32,25 @@ marked.use(markedHighlight({
 
 marked.setOptions({ breaks: true, gfm: true })
 
+// Replies can quote web pages and emails, so they are untrusted: no raw HTML, no script links,
+// and no auto-loading images (an image URL can carry private data out).
+const SAFE_URL = /^(https?:|mailto:|#)/i
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const anchor = (href: string, label: string) => `<a href="${href.replace(/"/g, '&quot;')}">${label}</a>`
+
+marked.use({
+  renderer: {
+    html: ({ text }) => escapeHtml(text),
+    link({ href, tokens }) {
+      const label = this.parser.parseInline(tokens)
+      return SAFE_URL.test(href) ? anchor(href, label) : label
+    },
+    image: ({ href, text }) =>
+      SAFE_URL.test(href) ? anchor(href, escapeHtml(text || href)) : escapeHtml(text),
+  },
+})
+
 export function MarkdownBlock({ content }: { content: string }) {
   const html = useMemo(() => {
     const raw = marked.parse(content) as string

@@ -144,7 +144,7 @@ class Executor:
             from core.blackout import is_tool_blocked
 
             if is_tool_blocked(func_name):
-                return {"error": f"Blocked by blackout mode — '{func_name}' needs network access"}
+                return {"error": f"Blocked by blackout mode — '{func_name}' not on the local-only tool list"}
         except ImportError:
             pass
 
