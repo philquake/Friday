@@ -7,7 +7,9 @@ from core.planner import Planner
 from core.registry import get_tool_definitions, get_tool_map
 from core.security import get_approval_registry, get_permission_manager
 from core.system1 import build_default_system1
+from core.vault import profile_digest
 
+_MAX_MESSAGES = 40
 _system1 = None
 
 
@@ -76,6 +78,8 @@ class Agent:
 
     def _build_messages(self):
         base = get_system_prompt(self.language)
+        if digest := profile_digest():
+            base += "\n\n" + digest
         if self.persona:
             try:
                 from core.persona import get_persona_prompt
@@ -101,14 +105,27 @@ class Agent:
     def clear(self):
         self.messages = self._build_messages()
 
+    def _trim_history(self):
+        """Keep the system prompt and the recent turns, cutting only where a user message starts."""
+        if len(self.messages) <= _MAX_MESSAGES:
+            return
+        start = len(self.messages) - _MAX_MESSAGES
+        while start < len(self.messages) and self.messages[start]["role"] != "user":
+            start += 1
+        self.messages = self.messages[:1] + self.messages[start:]
+
     def run(self, user_input: str):
         self._executor.output_dir = self._output_dir
+        get_permission_manager().new_turn()
+        self._trim_history()
+        # Agents outlive a chat, so pick up edits to the user's notes.
+        if self.messages and self.messages[0]["role"] == "system":
+            self.messages[0] = self._build_messages()[0]
 
         memory = get_memory_manager()
         context = memory.inject_context(user_input)
         if context:
-            enhanced = get_system_prompt(self.language) + "\n\n" + context
-            self.messages.append({"role": "system", "content": enhanced})
+            self.messages.append({"role": "system", "content": context})
         self.messages.append({"role": "user", "content": user_input})
 
         fast = _get_system1().route(user_input)

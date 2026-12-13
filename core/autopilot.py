@@ -195,7 +195,8 @@ class Autopilot:
         if not self.verify_enabled:
             return {"verified": True, "mode": "disabled"}
         for outcome in outcomes:
-            if re.search(r'"error"', outcome.get("result", "")):
+            # An "error" key counts only when it holds something: {"error": null} is a success.
+            if re.search(r'"error":\s*(?!\s|null\b|""|false\b)', outcome.get("result", "")):
                 return {"verified": False, "mode": "tool_error", "detail": outcome.get("result", "")[:300]}
         for outcome in outcomes:
             if outcome.get("name") in _WRITE_TOOLS:

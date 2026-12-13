@@ -6,6 +6,8 @@ import time
 import uuid
 from dataclasses import asdict, dataclass
 
+from core.fileio import write_json
+
 AUTOMATIONS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "memory_store")
 AUTOMATIONS_FILE = os.path.join(AUTOMATIONS_DIR, "automations.json")
 
@@ -216,8 +218,7 @@ class AutomationEngine:
     def _save(self):
         data = [a.to_dict() for a in self._items.values()]
         try:
-            with open(self._file_path, "w", encoding="utf-8") as f:
-                json.dump(data, f, indent=2, ensure_ascii=False)
+            write_json(self._file_path, data, indent=2, ensure_ascii=False)
         except Exception:
             pass
 

@@ -1,7 +1,20 @@
 import json
 
+import pytest
+
 from core.autopilot import Autopilot
 from core.planner import Task
+from core.security import get_permission_manager
+
+
+@pytest.fixture(autouse=True)
+def _no_approval_prompts():
+    # These tests cover scheduling and confinement; approval gating is tested in test_security.
+    perm = get_permission_manager()
+    before = perm._interactive_mode
+    perm.set_interactive(False)
+    yield
+    perm.set_interactive(before)
 
 
 class FakePlanner:

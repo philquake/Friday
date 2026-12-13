@@ -398,15 +398,25 @@ Friday is designed so that *your data stays yours*. Here is exactly what happens
 - **Live data modules** (news, weather, stocks, crypto, CVE, etc.) fetch public APIs — standard HTTP requests, same as any dashboard.
 - **Google Calendar/Gmail** are only contacted when *you* use those features, under your own OAuth consent.
 
+- **Obsidian notes** (only if `FRIDAY_VAULT_DIR` is set) — note text Friday reads to answer you goes to your configured LLM provider.
+
 ### What never leaves your machine
 
-- **Screen & camera analysis** — your screen is captured only when *you* ask for it, and only the frames you request are sent to your provider for vision analysis. The background screen-change monitor runs entirely locally (it only compares image hashes — it never uploads pixels).
+- **Screen & camera analysis** — your screen is analyzed only when *you* ask for it, and only the frames you request are sent to your provider for vision analysis. Nothing analyzes the screen in the background.
 - **Voice & wake word** — "Hey Friday" detection and speech-to-text run **offline in your browser**. No audio is uploaded.
-- **Computer control** — click, type, and window actions run locally. Control tools always require your confirmation first.
+- **Computer control** — click, type, and window actions run locally. Control tools, shell and Python commands, file writes and sending email always require your confirmation first.
+
+### 🧠 Obsidian vault
+
+Add `FRIDAY_VAULT_DIR=/path/to/your/vault` to `.env`. Friday can then search and read your notes, and save things you ask it to remember to `00 Inbox/From Friday.md` (it asks first, and never edits your other notes with this).
+
+### 🖥️ Run as an app
+
+Run `start.cmd` once to install and build, then double-click `friday.vbs`. The app starts the API server itself, and that server also hosts the UI on port 8080, so there is no separate web server. Closing the window stops the server too, even if the app is force-killed. Without Electron installed, Friday opens in your browser; closing the tab does not stop it. With `FRIDAY_VAULT_DIR` set, Friday starts every chat knowing your profile, goals and skills notes.
 
 ### 🚫 Blackout Mode
 
-Flip one toggle in Settings and Friday goes fully local: **all network tool calls are blocked**, the provider is forced to **Ollama**, and a **PRIVATE seal** appears on the orb. Zero outbound AI traffic. [Learn more →](docs/v4-plan.md)
+Flip one toggle in Settings and Friday goes fully local: **only local tools can run** (no shell, Python, browser, email or custom tools), online dashboard feeds and Gmail/Calendar checks stop, the provider is forced to **Ollama**, and a **PRIVATE seal** appears on the orb. Zero outbound AI traffic. [Learn more →](docs/v4-plan.md)
 
 ### Your controls
 
@@ -595,7 +605,7 @@ Partially. The frontend, voice, wake word, memory, automations, and computer con
 Any OpenAI-compatible API: OpenRouter (default), OpenAI, Anthropic, Ollama, or a custom `base_url`. Bring your own key.
 
 **Is my screen data sent to an AI company?**
-Only when *you* ask Friday to analyze the screen, and only to the provider *you* configured. The background screen-change monitor compares hashes locally and never uploads pixels. Computer control actions always ask for your confirmation first.
+Only when *you* ask Friday to analyze the screen, and only to the provider *you* configured. Nothing analyzes it in the background. Computer control actions always ask for your confirmation first.
 
 **What is Blackout mode?**
 One toggle that blocks all network tools, forces the Ollama provider, and shows a PRIVATE seal on the orb — total local-only privacy. Perfect for sensitive work.

@@ -38,7 +38,7 @@ export function ApprovalDialog({ request, onResolve }: ApprovalDialogProps) {
         </div>
 
         <div
-          className="mt-4 rounded-lg px-3 py-2.5 font-mono text-xs whitespace-pre-wrap"
+          className="mt-4 max-h-[50vh] overflow-auto rounded-lg px-3 py-2.5 font-mono text-xs whitespace-pre-wrap break-all"
           style={{ background: 'rgba(0,0,0,0.35)', border: '1px solid rgba(255,255,255,0.08)', color: '#D4A040' }}
         >
           <span style={{ color: '#e5e5e5' }}>{request.tool}</span>({'\n'}{argSummary(request.args)}{'\n'})

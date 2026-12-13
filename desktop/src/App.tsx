@@ -384,9 +384,6 @@ const [pendingApproval, setPendingApproval] = useState<ApprovalRequest | null>(n
             a.id === ev.data.id ? { ...a, last_run: ev.data.timestamp, last_status: ev.data.status, run_count: a.run_count + 1 } : a
           ))
           break
-        case 'vision':
-          setVisionScreenResult(ev.data)
-          break
         case 'ui_command':
           if (ev.data?.target === 'orb' && !runOrbAction(ev.data.action)) {
             toast('info', ORB_NEEDS_APP_MSG)

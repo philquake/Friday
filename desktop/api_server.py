@@ -2,28 +2,31 @@
 
 import asyncio
 import base64
+import hmac
 import io
 import json
 import os
 import platform
 import re
 import sys
+import threading
 import time
 import uuid
 import xml.etree.ElementTree as ET
 from datetime import UTC, date, datetime, timedelta
 from functools import wraps
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from quart import Quart, Response, jsonify, request
+from quart import Quart, Response, jsonify, request, send_from_directory
 from quart_cors import cors
 
 from agent.core import Agent
-from core import protocols
+from core import blackout, protocols
 from core.automations import get_automation_engine
 from core.briefing import BriefingEngine
 from core.diary import get_diary
@@ -118,7 +121,7 @@ def require_auth(f):
     async def wrapper(*args, **kwargs):
         if _API_SECRET:
             key = request.headers.get("X-API-Key", "")
-            if key != _API_SECRET:
+            if not hmac.compare_digest(key, _API_SECRET):
                 return jsonify({"error": "Unauthorized"}), 401
         return await f(*args, **kwargs)
 
@@ -162,6 +165,32 @@ app = cors(
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "X-API-Key"],
 )
+
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+# Routes that talk to the internet, so blackout mode refuses them.
+_NETWORK_ROUTES = tuple(
+    f"{API_PREFIX}/{name}"
+    for name in (
+        "news", "weather", "stocks", "github-trending", "earthquakes", "crypto",
+        "space", "cve", "calendar", "email", "briefing", "auth",
+    )
+)  # fmt: skip
+
+
+@app.before_request
+async def guard_request():
+    # Without API_SECRET the Host header is what stops DNS rebinding.
+    if not _API_SECRET and urlsplit(f"//{request.host}").hostname not in _LOCAL_HOSTS:
+        return jsonify({"error": "Forbidden host"}), 403
+    # Browsers send Origin on cross-site requests; CORS alone does not stop those from running.
+    # The built UI is served from this same server, so its own local address is a valid origin too.
+    # Local only: with API_SECRET set the Host check above is skipped, and a rebinding page could match it.
+    own = f"http://{request.host}" if urlsplit(f"//{request.host}").hostname in _LOCAL_HOSTS else None
+    if request.headers.get("Origin") not in (None, _FRONTEND_ORIGIN, own):
+        return jsonify({"error": "Forbidden origin"}), 403
+    if blackout.is_blackout() and request.path.startswith(_NETWORK_ROUTES):
+        return jsonify({"error": "Blocked by blackout mode"}), 503
+
 
 discover_plugins()
 
@@ -1193,9 +1222,12 @@ async def privacy_status():
 async def privacy_set():
     data = await request.get_json() or {}
     enabled = bool(data.get("enabled"))
+    from agent import llm
     from core.blackout import set_blackout
 
-    return jsonify(set_blackout(enabled))
+    status = set_blackout(enabled)
+    llm.reset_provider()  # the cached provider may be a cloud one
+    return jsonify(status)
 
 
 # ─── Google Auth ─────────────────────────────────────────────────
@@ -1342,7 +1374,7 @@ async def memory_delete(entry_id: str):
 async def event_stream():
     if _API_SECRET:
         key = request.args.get("key", "") or request.headers.get("X-API-Key", "")
-        if key != _API_SECRET:
+        if not hmac.compare_digest(key, _API_SECRET):
             return jsonify({"error": "Unauthorized"}), 401
     queue = await _broadcaster.subscribe()
 
@@ -1382,7 +1414,7 @@ async def _push_briefing():
     while True:
         try:
             today = datetime.now(UTC).date()
-            if last_briefing_date != today:
+            if last_briefing_date != today and not blackout.is_blackout():
                 briefing = await engine.synthesize()
                 await _broadcaster.broadcast(
                     "briefing",
@@ -1580,26 +1612,6 @@ async def vision_analyze():
     )
 
 
-async def _push_vision():
-    await asyncio.sleep(15)
-    engine = get_vision_engine()
-    while True:
-        await asyncio.sleep(15)
-        try:
-            if engine.screen_changed_since_last_check():
-                result = await asyncio.to_thread(engine.describe_screen)
-                await _broadcaster.broadcast(
-                    "vision",
-                    {
-                        "description": result.get("description", ""),
-                        "text": result.get("text"),
-                        "timestamp": result.get("timestamp", time.time()),
-                    },
-                )
-        except Exception:
-            pass
-
-
 async def _push_metrics():
     while True:
         await asyncio.sleep(5)
@@ -1681,6 +1693,8 @@ async def _push_alerts():
 async def _push_screen():
     while True:
         await asyncio.sleep(3)
+        if not _broadcaster._subscribers:
+            continue  # nobody is watching
         try:
             from PIL import ImageGrab
 
@@ -1748,7 +1762,49 @@ async def _proactive_loop():
         pass
 
 
+_DIST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dist")
+
+
+@app.route("/", defaults={"filename": "index.html"})
+@app.route("/<path:filename>")
+async def serve_ui(filename: str):
+    """The built UI, so the app needs no separate web server. Unknown paths fall back to index.html."""
+    if not os.path.isdir(_DIST):
+        return jsonify({"error": "UI not built. Run `npm run build` in desktop/."}), 404
+    if filename.startswith("api/"):
+        return jsonify({"error": "Not found"}), 404
+    if not os.path.isfile(os.path.join(_DIST, filename)):
+        filename = "index.html"
+    return await send_from_directory(_DIST, filename)
+
+
+def _exit_with_parent():
+    """Quit when the app that started us is gone, however it died, so no server is left behind."""
+    raw = os.environ.get("FRIDAY_PARENT_PID", "")
+    if not raw.isdigit():
+        return
+    try:
+        import psutil
+    except ImportError:
+        print("WARNING: psutil is missing, so this server will keep running if the app is force-killed.")
+        return
+
+    def watch():
+        while psutil.pid_exists(int(raw)):
+            time.sleep(2)
+        # Also end what the server started (the browser tools run a Chromium).
+        for child in psutil.Process().children(recursive=True):
+            try:
+                child.kill()
+            except psutil.Error:
+                pass
+        os._exit(0)
+
+    threading.Thread(target=watch, daemon=True).start()
+
+
 if __name__ == "__main__":
+    _exit_with_parent()
     from core.memory.embeddings import SentenceEngine
 
     SentenceEngine.start_background_load()
@@ -1781,7 +1837,6 @@ if __name__ == "__main__":
     loop.create_task(_push_briefing())
     loop.create_task(_push_nightly_digest())
     loop.create_task(_push_automations())
-    loop.create_task(_push_vision())
     loop.create_task(_push_system_info())
     loop.create_task(_push_memory())
     loop.create_task(_push_alerts())
