@@ -72,7 +72,7 @@ npm run build
 
 ### Project Structure
 - `core/` — Business logic (executor, memory, proactive, automations, etc.)
-- `desktop/api_server.py` — Quart REST API (~1200 lines)
+- `desktop/api_server.py` — Quart REST API
 - `desktop/src/` — React frontend
 - `tests/` — Python tests (pytest)
 - `desktop/src/test/` — TypeScript tests (Vitest)
@@ -103,7 +103,7 @@ npm run build
 
 ### LLM Providers
 - Registered via `providers/registry.py`
-- Default: OpenRouter. Also supports OpenAI, Ollama, and any OpenAI-compatible API
+- Default: Ollama. Also supports OpenRouter, Claude, OpenAI, and any OpenAI-compatible API
 - Config via `config/providers.toml`
 
 ## Common Tasks

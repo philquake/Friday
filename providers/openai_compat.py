@@ -55,10 +55,12 @@ class OpenAICompatibleProvider(BaseProvider):
         kwargs = dict(
             model=model,
             messages=messages,
-            temperature=temperature,
             max_tokens=max_tokens,
             stream=True,
         )
+        # Claude 5 models reject non-default sampling settings.
+        if not model.startswith("claude-"):
+            kwargs["temperature"] = temperature
         if self.config.get("stream_usage", True):
             kwargs["stream_options"] = {"include_usage": True}
         if tools:
