@@ -41,6 +41,8 @@ import { setTemperatureUnit } from './core/api'
 
 const LANG_CYCLE = ['en-US', 'hi-IN', 'ur-PK']
 const MAX_ALERT_HOLD_MS = 20_000 // longer than any utterance, so a stuck transcript can't silence alerts
+const WAKE_ACK = 'Yes? I\'m listening.'
+
 const PERSONA_TTS: Record<string, { rate: number; pitch: number }> = {
   jarvis: { rate: 0.9, pitch: 1.0 },
   friday: { rate: 1.0, pitch: 1.1 },
@@ -206,10 +208,27 @@ const [pendingApproval, setPendingApproval] = useState<ApprovalRequest | null>(n
     resetTranscript()
     ambientActiveRef.current = true
     setAmbientActive(true)
-    startVoiceInput(voiceLanguage, true)
     // "Hey Friday, what's the weather?" — act on what followed the phrase straight away
-    if (command && command.split(' ').length >= 2) handleSendRef.current(command)
+    if (command && command.split(' ').length >= 2) {
+      startVoiceInput(voiceLanguage, true)
+      handleSendRef.current(command)
+    } else if (voiceOutputEnabled) {
+      // Bare "Hey Friday": answer out loud first, then listen once the mic is unmuted (effect below)
+      listenAfterAckRef.current = true
+      speakResponse(WAKE_ACK, { ...PERSONA_TTS[persona], persona })
+    } else {
+      startVoiceInput(voiceLanguage, true)
+    }
   })
+
+  // Start listening once the spoken acknowledgement has finished, so the mic never hears it
+  const listenAfterAckRef = useRef(false)
+  useEffect(() => {
+    if (voiceOutputStatus === 'idle' && listenAfterAckRef.current && ambientActiveRef.current) {
+      listenAfterAckRef.current = false
+      startVoiceInput(voiceLanguage, true)
+    }
+  }, [voiceOutputStatus, startVoiceInput, voiceLanguage])
 
   // ─── Ambient Voice Mode ────────────────────────────────────────
   const [ambientActive, setAmbientActive] = useState(false)
